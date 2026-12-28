@@ -1,0 +1,31 @@
+{
+  "name": "bulwark-notes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Markdown notes as a plugin for the Bulwark webmail",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "markdown-it": "^15.2.2",
+    "markdown-it-container": "^4.0.0",
+    "markdown-it-footnote": "^4.2.0",
+    "markdown-it-front-matter": "^0.2.4",
+    "markdown-it-mark": "^4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jszip": "^3.10.2",
+    "vitest": "^5.1.2"
+  }
+}

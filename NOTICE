@@ -1,0 +1,28 @@
+Notes for Bulwark
+Licensed under the GNU Affero General Public License, version 3 only (LICENSE).
+
+This is an independent plugin. It isn't made or endorsed by the Bulwark,
+Stalwart or Nextcloud projects.
+
+It contains code adapted from:
+
+- Nextcloud Text, https://github.com/nextcloud/text
+  Copyright (c) 2022-2026 Nextcloud GmbH and Nextcloud contributors
+  AGPL-3.0-or-later. The preview's rules for callouts, <details>, underline,
+  <br> and wiki links (src/lib/markdown.js).
+
+- Nextcloud Notes, https://github.com/nextcloud/notes
+  Copyright (c) 2019-2026 Nextcloud GmbH and Nextcloud contributors
+  AGPL-3.0-or-later. The date groups of the list and the word count
+  (src/lib/notes.js), and the preview's typography (src/ui/styles.js).
+
+- The Bulwark plugins, https://github.com/bulwarkmail/plugins
+  Copyright the Bulwark plugins authors
+  AGPL-3.0. Account switching (src/lib/login.js), path helpers
+  (src/lib/notes.js) and parts of the WebDAV handling (src/lib/dav.js).
+
+No icons, images or translations were taken from them. The icons on the page
+are Bulwark's own, which the webmail provides.
+
+The packages in the built plugin and their licences are listed in
+THIRD-PARTY-NOTICES.txt.
