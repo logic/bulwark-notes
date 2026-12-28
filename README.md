@@ -28,7 +28,7 @@ endorsed by the Bulwark, Stalwart or Nextcloud projects.
 
 It needs the full Bulwark (not Lite), 1.26 or newer, and Stalwart.
 
-1. Build `notes.zip` (below).
+1. Download `notes.zip` from the [latest release](https://github.com/logic/bulwark-notes/releases/latest).
 2. In Bulwark, as an administrator, open Admin > Plugins and upload it.
    Plugins are off by default, so turn them on there first.
 3. Each user opens Notes, presses Connect once and enters a password (an app
@@ -68,6 +68,14 @@ npm test
 repository into a checkout of that one as `notes/`, build it, start its
 `test-env/`, run `node notes/e2e/seed.mjs` (it replaces the test user's Notes
 folder), then `npx playwright test -c e2e/playwright.config.mjs notes/`.
+
+## Releasing
+
+1. Describe the changes in `CHANGELOG.md` under the new version, and commit.
+2. `npm version minor` (or `patch`, `major`) sets the version in `package.json`
+   and `manifest.json`, commits and tags.
+3. `git push --follow-tags`. GitHub Actions tests the tag, builds `notes.zip`
+   and publishes the release with the changelog's section.
 
 ## License
 

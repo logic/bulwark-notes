@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+
+The first release. Needs the full Bulwark, 1.26 or newer, and Stalwart.
+
+- Notes as plain Markdown files in a folder of the mail server's Files, with subfolders as categories.
+- A list by date with favorites first, and search inside notes.
+- An editor that styles the Markdown in place, a preview, and zen mode.
+- Images by paste, drop or file picker.
+- Automatic saving that never overwrites a change made somewhere else.
+- `import-from-nextcloud.py`, which copies a Nextcloud Notes folder with its dates and favorites.
+
+To install it, upload `notes.zip` in Bulwark under Admin > Plugins.
