@@ -86,7 +86,9 @@ folder), then `npx playwright test -c e2e/playwright.config.mjs notes/`.
 2. `npm version minor` (or `patch`, `major`) sets the version in `package.json`
    and `manifest.json`, commits and tags.
 3. `git push --follow-tags`. GitHub Actions tests the tag, builds `notes.zip`
-   and publishes the release with the changelog's section.
+   publishes the release with the changelog's section, and submits it to
+   [Bulwark's extension directory](https://extensions.bulwarkmail.org), where a
+   reviewer approves it.
 
 ## License
 

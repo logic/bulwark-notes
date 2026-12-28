@@ -1,4 +1,5 @@
-# Publishes a release when a version tag is pushed (see "Releasing" in the
+# Publishes a release when a version tag is pushed, and submits it to
+# Bulwark's extension directory (see "Releasing" in the
 # README).
 name: Release
 
@@ -38,3 +39,15 @@ jobs:
             --title "Notes for Bulwark ${GITHUB_REF_NAME#v}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             notes.zip import-from-nextcloud.py
+
+  # Bulwark's extension directory builds the tagged commit itself, and a
+  # reviewer approves it. This repository and workflow file are registered
+  # there as the extension's trusted publisher, so there is no secret.
+  directory:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+    steps:
+      - uses: bulwarkmail/publish-extension@758befa73798de113bca1214d49aae1bc03bb10e # v1.0.1
