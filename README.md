@@ -28,6 +28,16 @@ endorsed by the Bulwark, Stalwart or Nextcloud projects.
 
 It needs the full Bulwark (not Lite), 1.26 or newer, and Stalwart.
 
+<a href="https://connector.bulwarkmail.org/admin_extension?slug=notes">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://connector.bulwarkmail.org/badges/admin_extension-dark.svg">
+    <img alt="Install in Bulwark" src="https://connector.bulwarkmail.org/badges/admin_extension.svg">
+  </picture>
+</a>
+
+The button opens Notes in your own Bulwark's marketplace, once Bulwark's
+reviewers have approved it. To install it by hand:
+
 1. Download `notes.zip` from the [latest release](https://github.com/logic/bulwark-notes/releases/latest).
 2. In Bulwark, as an administrator, open Admin > Plugins and upload it.
    Plugins are off by default, so turn them on there first.
