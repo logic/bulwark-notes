@@ -50,6 +50,17 @@ install). It copies the folder over WebDAV byte for byte and reads every file
 back. It only reads from Nextcloud, and only shows what it would do until you
 add `--do`.
 
+## Permissions
+
+| Permission | Why |
+|---|---|
+| `http:proxy` | Reads and writes the notes over WebDAV on your own mail server, through the webmail. It contacts no other server. |
+| `files:read`, `files:write` | Finds, moves and renames notes in Files, so they keep their dates. |
+| `account:read` | Knows whose notes to open when you have several accounts. |
+| `ui:app-page` | The Notes page. |
+| `ui:commands` | "New note" among the webmail's commands. |
+| `ui:fullscreen` | Zen mode. |
+
 ## Not there
 
 Offline editing, version history, sharing, and rendered math (shown as source).

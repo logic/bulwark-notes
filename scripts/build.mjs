@@ -27,7 +27,8 @@ const result = await build({
   jsx: 'automatic',
   external: EXTERNAL,
   absWorkingDir: ROOT,
-  minify: true,
+  // Not minified, so an admin or a reviewer can read what they install.
+  minify: false,
   legalComments: 'none',
   metafile: true,
   write: false,
