@@ -41,8 +41,10 @@ reviewers have approved it. To install it by hand:
 1. Download `notes.zip` from the [latest release](https://github.com/logic/bulwark-notes/releases/latest).
 2. In Bulwark, as an administrator, open Admin > Plugins and upload it.
    Plugins are off by default, so turn them on there first.
-3. Each user opens Notes, presses Connect once and enters a password (an app
-   password if they use two-factor sign-in). It stays on the webmail server.
+
+Either way, each user then opens Notes, presses Connect once and enters a
+password (an app password if they use two-factor sign-in). It stays on the
+webmail server.
 
 If the webmail reaches Stalwart at a private address, allow it in
 `PLUGIN_PROXY_PRIVATE_ORIGINS`, and set the plugin's "Mail server address"
