@@ -1,7 +1,7 @@
 {
   "id": "notes",
   "name": "Notes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "logic",
   "description": "Markdown notes kept as plain files in your mail server's Files: folders as categories, a list by date, images, and a distraction-free mode. Reads a Nextcloud Notes folder as it is.",
   "icon": "docs/icon.svg",

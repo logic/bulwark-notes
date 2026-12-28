@@ -3,8 +3,8 @@
 // work), with the images of the note shown below their line.
 
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from '@codemirror/commands';
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language';
+import { markdownKeymap, markdownLanguage, pasteURLAsLink } from '@codemirror/lang-markdown';
+import { HighlightStyle, LanguageSupport, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language';
 import { openSearchPanel, search, searchKeymap } from '@codemirror/search';
 import { Compartment, EditorSelection, EditorState, Prec } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, drawSelection, keymap, placeholder } from '@codemirror/view';
@@ -199,7 +199,8 @@ export function createEditor(parent, { text, hint, on }) {
     ])),
     history(), drawSelection(), search({ top: true }),
     keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap]),
-    markdown({ base: markdownLanguage, addKeymap: true }),
+    // Not markdown(): that brings the parsers for HTML, CSS and JavaScript.
+    new LanguageSupport(markdownLanguage, [Prec.high(keymap.of(markdownKeymap)), pasteURLAsLink]),
     indentUnit.of('    '),
     syntaxHighlighting(highlight), images, theme, placeholder(hint),
     EditorView.lineWrapping,

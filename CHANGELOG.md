@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- A smaller plugin: the parsers for HTML, CSS and JavaScript are gone. HTML inside a note is no longer coloured or completed in the editor.
+
 ## 0.1.0
 
 The first release. Needs the full Bulwark, 1.26 or newer, and Stalwart.

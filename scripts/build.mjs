@@ -23,7 +23,6 @@ const result = await build({
   format: 'cjs',
   platform: 'browser',
   target: 'es2020',
-  charset: 'utf8',
   jsx: 'automatic',
   external: EXTERNAL,
   absWorkingDir: ROOT,
