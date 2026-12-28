@@ -35,8 +35,8 @@ It needs the full Bulwark (not Lite), 1.26 or newer, and Stalwart.
   </picture>
 </a>
 
-The button opens Notes in your own Bulwark's marketplace, once Bulwark's
-reviewers have approved it. To install it by hand:
+The button opens Notes in your own Bulwark's marketplace, where an
+administrator can install it. To install it by hand instead:
 
 1. Download `notes.zip` from the [latest release](https://github.com/logic/bulwark-notes/releases/latest).
 2. In Bulwark, as an administrator, open Admin > Plugins and upload it.
