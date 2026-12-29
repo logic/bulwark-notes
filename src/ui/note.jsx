@@ -2,9 +2,10 @@
 // between two versions when the note changed somewhere else.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Menu, ToolbarButton } from '@plugin-host/ui';
+import { Button, ToolbarButton } from '@plugin-host/ui';
 import { commands, createEditor } from '../lib/editor.js';
 import { render } from '../lib/markdown.js';
+import { PageMenu } from './menu.jsx';
 import { attachmentFolders, dirName, encodeLink, extensionOf, isNoteFile, join, resolveLink, titleOf, toggleTask, wordCount } from '../lib/notes.js';
 
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.svg': 'image/svg+xml', '.avif': 'image/avif' };
@@ -127,7 +128,7 @@ export function NoteView({ api, t, dav, session, note, category, zen, setZen, ph
         </span>
         <ToolbarButton compact icon={preview ? 'pencil' : 'eye'} label={t(preview ? 'edit' : 'preview')} onClick={togglePreview} />
         <ToolbarButton compact icon={zen ? 'minimize' : 'maximize'} label={t(zen ? 'zen.exit' : 'zen')} onClick={toggleZen} />
-        {!zen && <Menu label={t('more')} items={menu} />}
+        {!zen && <PageMenu label={t('more')} items={menu} />}
       </div>
       {!preview && !note.conflict && (
         <div className="nb-format" role="toolbar">
