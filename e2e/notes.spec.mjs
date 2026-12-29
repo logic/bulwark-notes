@@ -220,3 +220,59 @@ test('the menu opens when the window came back with the focus in the page', asyn
   await page.keyboard.press('Escape');
   await expect(frame.getByRole('menuitem')).toHaveCount(0);
 });
+
+test('the trash shows only deleted notes, and restores one with its images', async ({ page }) => {
+  // Made before the webmail lists the files, so it knows their folders.
+  const png = Buffer.from(await (await dav('GET', 'Notes/.attachments.4711/Bed layout.png')).arrayBuffer());
+  for (const dir of ['Letters', 'Notes/Trips', 'Notes/Trips/.attachments.77', 'Notes/Short lived']) await dav('MKCOL', dir);
+  await dav('PUT', 'Notes/Trips/.attachments.77/map.png', png);
+  await dav('PUT', 'Notes/Trips/Porto.md', '# Porto\n\n![map](.attachments.77/map.png)\n\n- [ ] Book\n');
+  await dav('PUT', 'Notes/Short lived/Orphan.md', 'My category goes, too.\n');
+  await dav('PUT', 'Letters/Private letter.md', 'Not a note.\n');
+  const frame = await notes(page);
+  const remove = async (title) => {
+    await item(frame, title).click();
+    await expect(frame.locator('.nb-title')).toContainText(title);
+    await frame.getByRole('button', { name: 'More' }).click();
+    await frame.getByRole('menuitem', { name: 'Delete' }).click();
+    await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
+    await expect(item(frame, title)).toHaveCount(0);
+  };
+  await remove('Porto');
+  await remove('Orphan');
+  await expect.poll(async () => (await dav('GET', 'Notes/Short lived/Orphan.md')).status).toBe(404);
+  await dav('DELETE', 'Notes/Short lived');
+  // The other file, deleted in Files.
+  await page.goto(`${BASE}/files`);
+  await page.getByText('Letters', { exact: true }).last().dblclick();
+  await page.getByText('Private letter.md', { exact: true }).last().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /Delete|trash/i }).click();
+  const sure = page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: /Delete|trash/i });
+  if (await sure.waitFor({ timeout: 3000 }).then(() => true, () => false)) await sure.click();
+  await expect.poll(async () => (await dav('GET', 'Letters/Private letter.md')).status).toBe(404);
+
+  await page.goto(`${BASE}/apps/notes/notes`);
+  const again = await frameWith(page, 'notes', '.nb-item');
+  await again.locator('.nb-row', { hasText: 'Trash' }).click();
+  await expect(item(again, 'Porto')).toContainText('Trips');
+  await expect(item(again, 'Orphan')).toContainText('Unknown category');
+  await expect(item(again, 'Private letter')).toHaveCount(0);
+  await expect(item(again, 'Garden plan')).toHaveCount(0);
+
+  await item(again, 'Porto').click();
+  await expect(again.locator('.md img')).toHaveJSProperty('naturalWidth', 900);
+  await again.locator('.md input').click();
+  await expect(again.locator('.md input')).not.toBeChecked();
+  await shoot(page, '9-trash');
+  await again.getByRole('button', { name: 'Restore' }).click();
+  await expect(item(again, 'Porto')).toHaveCount(0);
+  expect(await fileText('Notes/Trips/Porto.md')).toContain('# Porto');
+  expect((await dav('GET', 'Notes/Trips/.attachments.77/map.png')).status).toBe(200);
+
+  await item(again, 'Orphan').click();
+  await again.getByRole('button', { name: 'Restore' }).click();
+  await expect.poll(() => fileText('Notes/Orphan.md')).toContain('My category');
+  await again.locator('.nb-row', { hasText: 'All notes' }).click();
+  await item(again, 'Porto').click();
+  await expect(again.locator('.cm-image')).toHaveJSProperty('naturalWidth', 900);
+});

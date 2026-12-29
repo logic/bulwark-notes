@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, EmptyState, ErrorState, Icon, Loading, RowAction, SearchInput } from '@plugin-host/ui';
-import { CREDENTIAL, DavError, createDav, findDrive } from '../lib/dav.js';
+import { CREDENTIAL, DavError, TRASH, createDav, findDrive } from '../lib/dav.js';
 import { ownApi } from '../lib/login.js';
 import {
   META_FILE, baseName, categoryOf, cleanCategory, attachmentFolders, dirName, extensionOf, freeName,
   groupNotes, inCategory, isNoteFile, join, normalize, safeTitle, sortNotes, titleFromText, titleOf,
 } from '../lib/notes.js';
 import { openSession } from '../lib/session.js';
+import { MAX_DELETES, listTrash, restoreNote } from '../lib/trash.js';
 import { NoteView } from './note.jsx';
 import { CSS } from './styles.js';
+import { DeletedNote } from './trash.jsx';
 
 const REFRESH_MS = 60_000;
 const LIST_KEY = 'list';
@@ -166,13 +168,13 @@ function useNotebook(api, t, root, extension) {
       const there = await taken(dir);
       const missing = new Set(wanted.filter((f) => !there.includes(f)));
       if (!missing.size) return false;
-      const batches = ((await dav.current.list('/.Trash')) ?? []).map((e) => e.name).filter((n) => /^\d{10,}~/.test(n)).sort().reverse().slice(0, 50);
+      const batches = ((await dav.current.list(TRASH)) ?? []).map((e) => e.name).filter((n) => /^\d{10,}~/.test(n)).sort().reverse().slice(0, 50);
       let restored = false;
       for (const batch of batches) {
         if (!missing.size) break;
-        for (const name of await taken(join('/.Trash', batch))) {
+        for (const name of await taken(join(TRASH, batch))) {
           if (!missing.delete(name)) continue;
-          await dav.current.move(join('/.Trash', batch, name), join(dir, name));
+          await dav.current.move(join(TRASH, batch, name), join(dir, name));
           restored = true;
         }
       }
@@ -223,11 +225,13 @@ function useTextSearch(dav, notes, query) {
     return () => { live = false; };
   }, [active, notes, dav]);
   const matches = (note) => {
-    const text = `${note.title}\n${note.category}\n`.toLowerCase() + (texts.current.get(`${note.path} ${note.etag}`) ?? '');
+    const text = `${note.title}\n${note.category ?? ''}\n`.toLowerCase() + (texts.current.get(`${note.path} ${note.etag}`) ?? '');
     return words.every((w) => text.includes(w));
   };
   return { matches, missing: missing.length };
 }
+
+const NONE = [];
 
 const layoutFor = (width) => (width < 640 ? 'phone' : width < 1000 ? 'narrow' : '');
 
@@ -250,6 +254,9 @@ export function NotesPage({ path: route }) {
   const [zen, setZen] = useState(false);
   const [drop, setDrop] = useState(null);
   const [layout, setLayout] = useState(() => layoutFor(window.innerWidth));
+  // Null while the notes are shown, `notes` null while the trash is read.
+  const [trash, setTrash] = useState(null);
+  const [deleted, setDeleted] = useState(null);
   const current = useRef(null);
   const turn = useRef(0);
   const wantsNew = useRef(false);
@@ -265,6 +272,7 @@ export function NotesPage({ path: route }) {
 
   const open = useCallback(async (path, { isNew = false } = {}) => {
     const mine = ++turn.current;
+    setDeleted(null);
     setOpening(path);
     setReading(true);
     try {
@@ -297,7 +305,7 @@ export function NotesPage({ path: route }) {
     turn.current++;
     const old = current.current;
     current.current = null;
-    setSession(null); setNote(null); setReading(false); setZen(false);
+    setSession(null); setNote(null); setDeleted(null); setReading(false); setZen(false);
     await old?.close();
   }, []);
 
@@ -318,6 +326,7 @@ export function NotesPage({ path: route }) {
 
   const newNote = useCallback(() => run(async () => {
     setQuery('');
+    setTrash(null);
     await open(await book.create(selected ?? ''), { isNew: true });
   }), [selected, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -384,6 +393,39 @@ export function NotesPage({ path: route }) {
     const text = isOpen ? current.current.state.text : (await dav.current.read(path))?.text ?? '';
     if (isOpen) await closeNote();
     await book.remove(path, text);
+    if (trash) void readTrash();
+  });
+
+  const pick = (category) => { setTrash(null); setDeleted(null); setSelected(category); };
+
+  const readTrash = () => run(async () => {
+    if (!dav.current) await book.refresh();
+    if (!dav.current) throw new DavError('not_connected');
+    const found = await listTrash(api, dav.current, root);
+    setTrash((now) => now && found); // unless the user left it meanwhile
+  }).then(() => setTrash((now) => (now && !now.notes ? null : now)));
+
+  const openTrash = () => {
+    setSelected(null);
+    setTrash((now) => now ?? { notes: null, more: false });
+    void readTrash();
+  };
+
+  const openDeleted = (item) => run(async () => {
+    await closeNote();
+    setDeleted(item);
+    setReading(true);
+  });
+
+  const restore = (item) => run(async () => {
+    try {
+      const path = await restoreNote(dav.current, root, item);
+      void api.toast.success(t('trash.restored', { title: titleOf(path), category: item.category || t('uncategorized') }));
+      setDeleted(null);
+      setReading(false);
+    } finally {
+      await Promise.all([readTrash(), book.refresh()]);
+    }
   });
 
   const toggleFavorite = (path) => run(() => book.updateFavorites((set) => { if (!set.delete(path)) set.add(path); }));
@@ -399,9 +441,10 @@ export function NotesPage({ path: route }) {
     { id: 'delete', label: t('delete'), icon: 'trash', danger: true, onSelect: () => remove(path) },
   ];
 
-  const search = useTextSearch(dav, notes, query);
+  const listed = trash ? trash.notes ?? NONE : notes;
+  const search = useTextSearch(dav, listed, query);
   const locale = document.documentElement.lang || undefined;
-  const shown = sortNotes(notes.filter((n) => inCategory(n.category, selected) && search.matches(n)), favorites);
+  const shown = sortNotes(listed.filter((n) => (trash || inCategory(n.category, selected)) && search.matches(n)), favorites);
   const groups = groupNotes(shown, { selected, favorites, now: new Date(), t, locale });
   const hasLoose = notes.some((n) => n.category === '');
   const count = (category) => notes.filter((n) => inCategory(n.category, category)).length;
@@ -411,6 +454,8 @@ export function NotesPage({ path: route }) {
       ? new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date)
       : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(date);
   };
+
+  const whereFrom = (item) => (item.category === null ? t('trash.unknown') : item.category || t('uncategorized'));
 
   const dropOn = (category) => ({
     onDragOver: (e) => { if (e.dataTransfer.types.includes('text/x-note')) { e.preventDefault(); setDrop(category); } },
@@ -428,9 +473,9 @@ export function NotesPage({ path: route }) {
   if (phase.name === 'loading' && !notes.length) return <Loading />;
 
   const categoryRow = (category, label, icon) => (
-    <button key={category ?? '*'} type="button" className={`nb-row${selected === category ? ' on' : ''}${drop === category && category !== null ? ' drop' : ''}`}
-      aria-current={selected === category || undefined} style={category ? { paddingInlineStart: `${0.5 + category.split('/').length * 0.9 - 0.9}rem` } : undefined}
-      onClick={() => setSelected(category)} {...(category === null ? {} : dropOn(category))}>
+    <button key={category ?? '*'} type="button" className={`nb-row${!trash && selected === category ? ' on' : ''}${drop === category && category !== null ? ' drop' : ''}`}
+      aria-current={(!trash && selected === category) || undefined} style={category ? { paddingInlineStart: `${0.5 + category.split('/').length * 0.9 - 0.9}rem` } : undefined}
+      onClick={() => pick(category)} {...(category === null ? {} : dropOn(category))}>
       <Icon name={icon} /><span className="grow">{label}</span><span className="nb-count">{count(category)}</span>
     </button>
   );
@@ -446,16 +491,18 @@ export function NotesPage({ path: route }) {
           {hasLoose && categoryRow('', t('uncategorized'), 'folder')}
           {folders.map((c) => categoryRow(c, baseName(`/${c}`), 'folder'))}
         </div>
+        <button type="button" className={`nb-row${trash ? ' on' : ''}`} aria-current={!!trash || undefined} onClick={openTrash}><Icon name="trash" /><span className="grow">{t('trash')}</span></button>
       </nav>
 
       <section className="nb-list" aria-label={t('page.title')}>
         <div className="nb-head">
           {layout !== '' && (
             <div className="nb-headrow">
-              <select aria-label={t('categories')} value={selected ?? '*'} onChange={(e) => setSelected(e.target.value === '*' ? null : e.target.value)}>
+              <select aria-label={t('categories')} value={trash ? '/' : selected ?? '*'} onChange={(e) => (e.target.value === '/' ? openTrash() : pick(e.target.value === '*' ? null : e.target.value))}>
                 <option value="*">{t('all')}</option>
                 {hasLoose && <option value="">{t('uncategorized')}</option>}
                 {folders.map((c) => <option key={c} value={c}>{c}</option>)}
+                <option value="/">{t('trash')}</option>
               </select>
               <Button icon="plus" size="icon" aria-label={t('newNote')} title={t('newNote')} onClick={newNote} />
             </div>
@@ -468,24 +515,33 @@ export function NotesPage({ path: route }) {
             <div key={group.label || '-'}>
               {group.label && <h2 className="nb-group">{group.label}</h2>}
               {group.items.map((n) => (
-                <div key={n.path} className={`nb-item${(opening ?? note?.path) === n.path ? ' on' : ''}`}>
-                  <button type="button" draggable aria-current={note?.path === n.path || undefined}
+                <div key={n.path} className={`nb-item${(opening ?? deleted?.path ?? note?.path) === n.path ? ' on' : ''}`}>
+                  <button type="button" draggable={!trash} aria-current={(deleted ?? note)?.path === n.path || undefined}
                     onDragStart={(e) => { e.dataTransfer.setData('text/x-note', n.path); e.dataTransfer.effectAllowed = 'move'; }}
-                    onClick={() => { if (note?.path === n.path) setReading(true); else void open(n.path); }}>
+                    onClick={() => { if (trash) void openDeleted(n); else if (note?.path === n.path) setReading(true); else void open(n.path); }}>
                     <span className="nb-line"><b>{n.title}</b><small>{shortDate(n.modified)}</small></span>
-                    {selected === null && n.category && <small className="nb-in">{n.category}</small>}
+                    {trash && <small className="nb-in">{whereFrom(n)}</small>}
+                    {!trash && selected === null && n.category && <small className="nb-in">{n.category}</small>}
                   </button>
                 </div>
               ))}
             </div>
           ))}
-          {!shown.length && !(query && search.missing) && (query
+          {trash?.more && <div className="nb-hint">{t('trash.more', { count: MAX_DELETES })}</div>}
+          {trash && !trash.notes && <Loading />}
+          {!shown.length && !(query && search.missing) && !(trash && !trash.notes) && (query
             ? <EmptyState compact icon="search" title={t('empty.search')} />
+            : trash ? <EmptyState compact icon="trash" title={t('trash.empty')} description={t('trash.text')} />
             : <EmptyState compact icon="notebook" title={t('empty.title')} description={t('empty.text', { folder: root })} />)}
         </div>
       </section>
 
-      {session && note
+      {deleted
+        ? (
+          <DeletedNote key={deleted.path} api={api} t={t} dav={dav.current} root={root} item={deleted} from={whereFrom(deleted)}
+            date={shortDate(deleted.modified)} phone={layout === 'phone'} onBack={closeNote} onError={fail} onRestore={() => restore(deleted)} />
+        )
+        : session && note
         ? (
           <NoteView key={session.id} api={api} t={t} dav={dav.current} session={session} note={note} category={categoryOf(note.path, root)}
             zen={zen} setZen={setZen} phone={layout === 'phone'} startInPreview={settings.openIn === 'settings.preview' && !session.isNew}

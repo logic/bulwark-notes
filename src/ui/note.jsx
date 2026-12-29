@@ -12,7 +12,7 @@ const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png'
 const typeOf = (path) => TYPES[extensionOf(path).toLowerCase()] ?? 'application/octet-stream';
 
 /** Images of the open note as blob: addresses, each fetched once. */
-function useImages(dav, session) {
+export function useImages(dav, session) {
   const cache = useRef(new Map());
   useEffect(() => () => { for (const p of cache.current.values()) p.then((url) => URL.revokeObjectURL(url), () => {}); cache.current.clear(); }, []);
   return useCallback((src) => {
@@ -157,7 +157,7 @@ function triggerDownload(content, path) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function Preview({ t, text, loadImage, onLink, onTask }) {
+export function Preview({ t, text, loadImage, onLink, onTask }) {
   const root = useRef(null);
   const html = useMemo(() => ({ __html: render(text) }), [text]);
   useEffect(() => {
@@ -171,7 +171,7 @@ function Preview({ t, text, loadImage, onLink, onTask }) {
   }, [html, loadImage, t]);
   const click = (e) => {
     const box = e.target.closest('input[data-line]');
-    if (box) { onTask(Number(box.dataset.line)); return; }
+    if (box) { if (onTask) onTask(Number(box.dataset.line)); else e.preventDefault(); return; }
     const link = e.target.closest('a[href]');
     if (!link) return;
     e.preventDefault();

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Trash, below the categories: the notes you deleted, with their date and the category they were in. Open one to read it, and restore it together with its images. It shows only notes, also those deleted in Files. A note whose category is gone, too, is listed under "Unknown category" and goes back to the top of the notes folder. To delete for good, use the trash in Files.
+
 ## 0.1.2
 
 - The menu of an open note (the three dots) always opens. Bulwark drew it before, and refused it without a message in some cases, for example when you came back to its window from another one.

@@ -14,6 +14,9 @@
 import { baseName, dirName, join, normalize } from './notes.js';
 
 export const CREDENTIAL = 'files';
+export const TRASH = '/.Trash';
+/** In the trash, for the id of a folder too new for the webmail to know. No real id has a _. */
+export const NO_ID = '_';
 const LIST = '<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getetag/><getlastmodified/><getcontentlength/></prop></propfind>';
 
 export class DavError extends Error {
@@ -159,10 +162,15 @@ export function createDav(api, { origin, home }) {
     /** Into the Files app's trash, in the form its Restore reads. */
     async trash(paths) {
       const parent = dirName(paths[0]);
-      const id = parent === '/' ? '' : (await fileInfo(parent, 'folder').catch(() => null))?.id ?? '';
-      const batch = `/.Trash/${Date.now()}~${id}`;
+      const id = parent === '/' ? '' : (await fileInfo(parent, 'folder').catch(() => null))?.id ?? NO_ID;
+      const batch = `${TRASH}/${Date.now()}~${id}`;
       await dav.mkdirs(batch);
       for (const path of paths) await dav.move(path, join(batch, baseName(path)));
+    },
+
+    /** Delete a folder that nothing is left in. */
+    async removeEmpty(path) {
+      if ((await dav.list(path))?.length === 0) await request('DELETE', path, { allow: [404] });
     },
   };
 

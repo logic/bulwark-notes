@@ -13,7 +13,7 @@ a Nextcloud Notes folder as it is.
 - Zen mode fills the screen.
 - Paste, drop or pick images; they go to `.attachments.<number>/` next to the note, as in Nextcloud Notes.
 - Saves by itself a moment after typing. A note that changed somewhere else is never overwritten: you see both versions and choose.
-- Deleted notes go to the Files trash, with their images.
+- Deleted notes go to the Files trash, with their images. Trash, below the categories, lists them, shows them, and puts them back.
 
 Nothing reformats a note: the editor changes a file only where you type.
 
