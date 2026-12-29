@@ -3,6 +3,7 @@ import * as n from '../src/lib/notes.js';
 import { render } from '../src/lib/markdown.js';
 import { openSession } from '../src/lib/session.js';
 import { DavError } from '../src/lib/dav.js';
+import { listTrash, restoreNote } from '../src/lib/trash.js';
 
 describe('names', () => {
   it('takes titles, categories and free names from paths', () => {
@@ -138,5 +139,70 @@ describe('editing a note', () => {
     await s.refresh();
     expect(s.state.text).toBe('newer');
     await s.close();
+  });
+});
+
+describe('the trash', () => {
+  const folder = (id, name) => ({ id, name, kind: 'folder' });
+  const TREE = { '': [folder('n', 'Notes'), folder('d', 'Documents')], n: [folder('w', 'Work')], w: [folder('i', 'Ideas')], i: [], d: [] };
+  const api = { files: { list: async (id) => { const l = TREE[id ?? '']; if (!l) throw new Error(`files.list: no file or folder with id "${id}"`); return l; } } };
+  /** A drive in memory: `files` maps paths to texts. */
+  const drive = (files) => {
+    const list = async (dir) => {
+      const below = Object.keys(files).filter((p) => p.startsWith(`${dir}/`)).map((p) => p.slice(dir.length + 1).split('/'));
+      const names = new Map(below.map(([name, ...rest]) => [name, rest.length > 0]));
+      return [...names].map(([name, isDir]) => ({ name, path: `${dir}/${name}`, folder: isDir, etag: 'e' }));
+    };
+    const dav = {
+      emptied: [],
+      list,
+      read: async (p) => (p in files ? { text: files[p], etag: 'e' } : null),
+      mkdirs: async () => {},
+      move: async (from, to) => {
+        for (const p of Object.keys(files)) if (p === from || p.startsWith(`${from}/`)) { files[to + p.slice(from.length)] = files[p]; delete files[p]; }
+      },
+      removeEmpty: async (p) => { if (!(await list(p)).length) dav.emptied.push(p); },
+    };
+    return dav;
+  };
+
+  it('lists only what came from the notes folder', async () => {
+    const { notes } = await listTrash(api, drive({
+      '/.Trash/1000000000001~n/Top.md': '',
+      '/.Trash/1000000000002~i/Deep.txt': '',
+      '/.Trash/1000000000002~i/photo.jpg': '',
+      '/.Trash/1000000000003~d/Letter.md': '',
+      '/.Trash/1000000000004~/Root.md': '',
+      '/.Trash/1000000000005~gone/Lost.md': '',
+      '/.Trash/1000000000005~gone/Lost.txt': '',
+      '/.Trash/1000000000006~_/New.md': '',
+      '/.Trash/other/x.md': '',
+    }), '/Notes');
+    expect(notes.map((x) => [x.title, x.category])).toEqual([['New', null], ['Lost', null], ['Deep', 'Work/Ideas'], ['Top', '']]);
+    expect(notes[2].modified).toBe(1000000000002);
+  });
+
+  it('reads only the newest deletes', async () => {
+    const files = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`/.Trash/${1000000000000 + i}~n/${i}.md`, '']));
+    const { notes, more } = await listTrash(api, drive(files), '/Notes');
+    expect([notes.length, notes[0].title, more]).toEqual([100, '100', true]);
+  });
+
+  it('puts a note back with its images, beside one of the same name', async () => {
+    const files = {
+      '/.Trash/1000000000001~w/A.md': '![x](.attachments.1/x.png)', '/.Trash/1000000000001~w/.attachments.1/x.png': 'image', '/Notes/Work/A.md': 'another',
+    };
+    const dav = drive(files);
+    expect(await restoreNote(dav, '/Notes', { path: '/.Trash/1000000000001~w/A.md', title: 'A', category: 'Work' })).toBe('/Notes/Work/A (2).md');
+    expect(files).toEqual({ '/Notes/Work/A.md': 'another', '/Notes/Work/A (2).md': '![x](.attachments.1/x.png)', '/Notes/Work/.attachments.1/x.png': 'image' });
+    expect(dav.emptied).toEqual(['/.Trash/1000000000001~w']);
+  });
+
+  it('puts a note without a known category at the top, and leaves the rest of its delete alone', async () => {
+    const files = { '/.Trash/1000000000001~gone/A.md': '', '/.Trash/1000000000001~gone/B.pdf': '' };
+    const dav = drive(files);
+    expect(await restoreNote(dav, '/Notes', { path: '/.Trash/1000000000001~gone/A.md', title: 'A', category: null })).toBe('/Notes/A.md');
+    expect(Object.keys(files).sort()).toEqual(['/.Trash/1000000000001~gone/B.pdf', '/Notes/A.md']);
+    expect(dav.emptied).toEqual([]);
   });
 });
