@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The menu of an open note (the three dots) always opens. Bulwark drew it before, and refused it without a message in some cases, for example when you came back to its window from another one.
+
 ## 0.1.1
 
 - A smaller plugin: the parsers for HTML, CSS and JavaScript are gone. HTML inside a note is no longer coloured or completed in the editor.

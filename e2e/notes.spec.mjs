@@ -100,14 +100,14 @@ test('new note is named after its first line; image upload; move; delete', async
   expect((await dav('GET', `Notes/Travel/${folder}/map of (it).png`)).status).toBe(200);
 
   await frame.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Recipes', exact: true }).click();
+  await frame.getByRole('menuitem', { name: 'Recipes', exact: true }).click();
   await expect.poll(async () => (await dav('GET', `Notes/Recipes/${folder}/map of (it).png`)).status, { timeout: 15_000 }).toBe(200);
   expect(await fileText('Notes/Recipes/Train ideas.md')).toBe(text);
   expect((await dav('GET', 'Notes/Travel/Train ideas.md')).status).toBe(404);
 
   await frame.locator('.nb-row', { hasText: 'All notes' }).click();
   await frame.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await frame.getByRole('menuitem', { name: 'Delete' }).click();
   await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
   await expect(item(frame, 'Train ideas')).toHaveCount(0);
   await expect.poll(async () => (await dav('GET', 'Notes/Recipes/Train ideas.md')).status).toBe(404);
@@ -178,7 +178,7 @@ test('dragging a note to a category, pasting an image, restoring from the trash'
   const text = await fileText('Notes/Recipes/Lisbon.md');
   const image = /\((\.attachments\.\d+\/image\.png)\)/.exec(text)[1];
   await frame.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await frame.getByRole('menuitem', { name: 'Delete' }).click();
   await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
   await expect.poll(async () => (await dav('GET', `Notes/Recipes/${image}`)).status, { timeout: 15_000 }).toBe(404);
 
@@ -193,7 +193,30 @@ test('dragging a note to a category, pasting an image, restoring from the trash'
   expect((await dav('GET', `Notes/Recipes/${image}`)).status).toBe(404);
   await page.goto(`${BASE}/apps/notes/notes`);
   const again = await frameWith(page, 'notes', '.nb-item');
+  // The remembered list shows first, with the note where it was before the move.
+  await expect(again.locator('.nb-item', { hasText: 'Lisbon' })).toContainText('Recipes');
   await item(again, 'Lisbon').click();
   await expect(again.locator('.cm-image')).toHaveJSProperty('naturalWidth', 900, { timeout: 15_000 });
   expect((await dav('GET', `Notes/Recipes/${image}`)).status).toBe(200);
+});
+
+test('the menu opens when the window came back with the focus in the page', async ({ page }) => {
+  // Playwright's pages always count as focused, so say otherwise.
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    let away = false;
+    const focused = Document.prototype.hasFocus;
+    Document.prototype.hasFocus = function hasFocus() { return !away && focused.call(this); };
+    window.leaveWindow = (left) => { away = left; window.dispatchEvent(new Event(left ? 'blur' : 'focus')); };
+  });
+  const frame = await notes(page);
+  await item(frame, 'Garden plan').click();
+  await frame.locator('.cm-content').click();
+  await page.evaluate(() => window.leaveWindow(true));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.leaveWindow(false));
+  await frame.getByRole('button', { name: 'More' }).click();
+  await expect(frame.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(frame.getByRole('menuitem')).toHaveCount(0);
 });

@@ -38,6 +38,12 @@ html, body { height: 100%; }
 .nb-title small { font-weight: 400; color: var(--color-muted-foreground); margin-inline-start: 0.6rem; }
 .nb-status { font-size: 0.85em; color: var(--color-muted-foreground); white-space: nowrap; margin-inline-end: 0.35rem; }
 .nb-status.error, .nb-status.conflict { color: var(--color-destructive); }
+.nb-menu { position: relative; display: inline-flex; }
+.nb-menulist { position: absolute; top: 100%; inset-inline-end: 0; z-index: 20; margin-top: 0.25rem; padding: 0.25rem 0; width: max-content; min-width: 11rem; max-width: min(22rem, 90vw); max-height: calc(100vh - 4rem); overflow-y: auto; background: var(--color-background); border: 1px solid var(--color-border); border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); }
+.nb-menulist button { display: flex; align-items: center; gap: 0.5rem; width: 100%; box-sizing: border-box; padding: 0.4rem 0.75rem; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; } .nb-menulist button > span { overflow-wrap: anywhere; min-width: 0; }
+.nb-menulist button:hover, .nb-menulist button:focus-visible { background: var(--color-muted); outline: none; } .nb-menulist .danger:hover, .nb-menulist .danger:focus-visible, .nb-menulist .danger svg { color: var(--color-destructive); }
+.nb-menulist hr { height: 1px; margin: 0.25rem 0; border: 0; background: var(--color-border); } .nb-menuhead { padding: 0.5rem 0.75rem 0.25rem; font-size: 0.85em; font-weight: 600; color: var(--color-muted-foreground); }
+.notes.phone .nb-menulist button { min-height: 2.75rem; }
 .nb-format { display: flex; gap: 0.1rem; padding: 0.2rem 0.6rem; border-bottom: 1px solid var(--color-border); overflow-x: auto; flex-shrink: 0; }
 .nb-body { flex: 1; min-height: 0; overflow: hidden; font-size: 1.05em; }
 .nb-body[hidden] { display: none; }
